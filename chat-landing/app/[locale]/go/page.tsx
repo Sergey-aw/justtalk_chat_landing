@@ -1,16 +1,23 @@
 import Image from "next/image";
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TrackedLink } from "@/components/TrackedLink";
+import {
+  isNewYearOfferLive,
+  OFFER_PERCENT,
+  OFFER_PRICE,
+  REGULAR_PRICE,
+} from "@/lib/new-year-offer";
 import { GoTracker } from "./GoTracker";
 import { CopyLinkButton } from "./CopyLinkButton";
 
 const APP_STORE_URL = "https://apps.apple.com/app/id6760475574";
 const WEB_APP_URL = "https://chat.justtalk.ai";
-const APP_ICON = "/justtalk_icon_appstore-iOS-Default-1024x1024@1x.png";
 
 type Platform = "ios" | "android" | "other";
+type GoTranslations = Awaited<ReturnType<typeof getTranslations<"goPage">>>;
 
 function detectPlatform(userAgent: string): Platform {
   if (/iphone|ipad|ipod/i.test(userAgent)) return "ios";
@@ -37,18 +44,133 @@ function AppleIcon() {
   );
 }
 
+/** The ad's promise, first on every version of the page. */
+function Pitch({ t }: { t: GoTranslations }) {
+  return (
+    <>
+      {/* The site's own logo, the same file as in Header. */}
+      <Image
+        src="/logo.svg"
+        alt="JustTalk"
+        width={278}
+        height={62}
+        priority
+        className="h-8 w-auto"
+      />
+      <h1 className="mt-4 text-balance text-2xl font-semibold leading-tight tracking-[-0.5px] text-just_cod-gray">
+        {t("headline")}
+      </h1>
+      <p className="mt-2 text-balance text-sm leading-normal text-just_scorpion">
+        {t("subheadline")}
+      </p>
+    </>
+  );
+}
+
+/**
+ * The New Year offer, in the look of the app's price-tag banner. The web charges
+ * these dollars everywhere. The App Store charges them in the US only, so
+ * next to the App Store button they are marked as the US price.
+ */
+function Offer({ t, platform }: { t: GoTranslations; platform: Platform }) {
+  if (!isNewYearOfferLive()) return null;
+
+  return (
+    <div className="relative mt-5 w-full overflow-hidden rounded-3xl bg-linear-to-r from-[#e4f1ff] from-35% to-[#8ac7fd] to-92% text-left text-[#03165a]">
+      <div className="absolute -right-2 top-0">
+        <Image
+          src="/images/new-year-tag.webp"
+          alt=""
+          width={190}
+          height={140}
+          priority
+        />
+        <p className="absolute left-[50px] top-[41px] flex h-[76px] w-[84px] rotate-[12.5deg] flex-col items-center justify-center font-extrabold leading-none text-white">
+          {t.rich("offer.tag", {
+            percent: OFFER_PERCENT,
+            big: (chunks) => <span className="text-[34px] tracking-[-1px]">{chunks}</span>,
+            small: (chunks) => <span className="text-[20px]">{chunks}</span>,
+          })}
+        </p>
+      </div>
+      <div className="relative px-5 pb-4 pt-4">
+        <p className="text-sm leading-snug">
+          <span className="block font-semibold">{t("offer.name")}</span>
+          {t("offer.ends")}
+        </p>
+        <p className="mt-2 w-36 text-2xl font-extrabold leading-tight tracking-[-0.5px]">
+          {t("offer.plan")}
+        </p>
+        <p className="mt-2 flex items-end gap-2">
+          <span className="text-5xl font-extrabold leading-none tracking-[-1px] text-[#006bf4]">
+            {OFFER_PRICE}
+          </span>
+          <span className="flex flex-col pb-0.5 text-xs leading-tight text-[#505c80]">
+            <s className="text-lg leading-tight">
+              <span className="sr-only">{t("offer.insteadOf")} </span>
+              {REGULAR_PRICE}
+            </s>
+            {platform !== "android" && t("offer.usPrice")}
+          </span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function DownloadLink({ t, platform }: { t: GoTranslations; platform: Platform }) {
+  return (
+    <TrackedLink
+      href={APP_STORE_URL}
+      eventName="go_redirect_clicked"
+      eventProperties={{ platform, target: "app_store" }}
+      className="w-full"
+    >
+      <Button size="lg" className="h-12 w-full cursor-pointer text-base">
+        <AppleIcon />
+        {t("download")}
+      </Button>
+    </TrackedLink>
+  );
+}
+
+function WebAppLink({
+  t,
+  platform,
+  variant,
+}: {
+  t: GoTranslations;
+  platform: Platform;
+  variant?: "outline";
+}) {
+  return (
+    <TrackedLink
+      href={WEB_APP_URL}
+      eventName="go_redirect_clicked"
+      eventProperties={{ platform, target: "web_app" }}
+      className="w-full"
+    >
+      <Button
+        variant={variant}
+        size="lg"
+        className="h-12 w-full cursor-pointer text-base"
+      >
+        {t("openWebApp")}
+      </Button>
+    </TrackedLink>
+  );
+}
+
 export default async function Go() {
+  const t = await getTranslations("goPage");
   const h = await headers();
   const userAgent = h.get("user-agent") ?? "";
   const platform = detectPlatform(userAgent);
   const inApp = isInAppBrowser(userAgent);
 
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "justtalk.ai";
-  const pageUrl = `https://${host}/go`;
-
   // iOS inside an in-app browser: the App Store hand-off is blocked and there's
-  // no programmatic escape, so make the "open in your browser" instruction the
-  // hero — pinned to the top, large — and give a Copy-link action as backup.
+  // no programmatic escape, so pin the "open in your browser" instruction to the
+  // top, large, and give a Copy-link action as backup.
   if (platform === "ios" && inApp) {
     return (
       <div className="flex min-h-screen flex-col bg-just_white">
@@ -58,31 +180,21 @@ export default async function Go() {
           <div className="mx-auto flex max-w-md items-start gap-3">
             <ArrowUpRight className="mt-0.5 h-7 w-7 shrink-0" strokeWidth={2.5} />
             <p className="text-xl font-semibold leading-snug tracking-[-0.3px]">
-              Tap <span className="font-bold">•••</span> at the top-right, then
-              choose <span className="font-bold">“Open in browser”</span> to
-              install the app.
+              {t.rich("inApp.instruction", {
+                b: (chunks) => <span className="font-bold">{chunks}</span>,
+              })}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-4">
           <div className="flex w-full max-w-sm flex-col items-center text-center">
-            <Image
-              src={APP_ICON}
-              alt="JustTalk"
-              width={120}
-              height={120}
-              priority
-              className="rounded-[26px] shadow-lg"
-            />
-            <h1 className="mt-7 text-3xl font-semibold tracking-[-0.5px] text-just_cod-gray">
-              JustTalk
-            </h1>
-            <p className="mt-3 text-base leading-normal tracking-[-0.17px] text-just_scorpion">
-              The App Store can&apos;t open inside {appName(userAgent)}. Open
-              this page in your browser to download the app.
+            <Pitch t={t} />
+            <Offer t={t} platform={platform} />
+            <p className="mt-4 text-sm leading-normal text-just_scorpion">
+              {t("inApp.why", { app: appName(userAgent) ?? t("inApp.thisApp") })}
             </p>
-            <CopyLinkButton url={pageUrl} />
+            <CopyLinkButton />
           </div>
         </div>
       </div>
@@ -90,100 +202,32 @@ export default async function Go() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-just_white px-6 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-just_white px-6 py-10">
       <GoTracker platform={platform} inApp={inApp} />
       <div className="flex w-full max-w-sm flex-col items-center text-center">
-        <Image
-          src={APP_ICON}
-          alt="JustTalk"
-          width={120}
-          height={120}
-          priority
-          className="rounded-[26px] shadow-lg"
-        />
-
-        <h1 className="mt-7 text-3xl font-semibold tracking-[-0.5px] text-just_cod-gray">
-          JustTalk
-        </h1>
-
-        {platform === "ios" && (
-          <>
-            <p className="mt-3 text-base leading-normal tracking-[-0.17px] text-just_scorpion">
-              Practice speaking with AI. Download the app for iPhone and iPad.
-            </p>
-            <TrackedLink
-              href={APP_STORE_URL}
-              eventName="go_redirect_clicked"
-              eventProperties={{ platform: "ios", target: "app_store" }}
-              className="mt-8 w-full"
-            >
-              <Button size="lg" className="w-full cursor-pointer">
-                <AppleIcon />
-                Download
-              </Button>
-            </TrackedLink>
-          </>
-        )}
-
-        {platform === "android" && (
-          <>
-            <p className="mt-3 text-base leading-normal tracking-[-0.17px] text-just_scorpion">
-              Practice speaking with AI. Open JustTalk right in your browser.
-            </p>
-            <TrackedLink
-              href={WEB_APP_URL}
-              eventName="go_redirect_clicked"
-              eventProperties={{ platform: "android", target: "web_app" }}
-              className="mt-8 w-full"
-            >
-              <Button size="lg" className="w-full cursor-pointer">
-                Open web app
-                <Image src="/icons/arrow-right.svg" alt="" width={16} height={16} className="brightness-0 invert" />
-              </Button>
-            </TrackedLink>
-          </>
-        )}
-
-        {platform === "other" && (
-          <>
-            <p className="mt-3 text-base leading-normal tracking-[-0.17px] text-just_scorpion">
-              Practice speaking with AI. Get the iOS app or open JustTalk in your browser.
-            </p>
-            <div className="mt-8 flex w-full flex-col gap-3">
-              <TrackedLink
-                href={APP_STORE_URL}
-                eventName="go_redirect_clicked"
-                eventProperties={{ platform: "other", target: "app_store" }}
-                className="w-full"
-              >
-                <Button size="lg" className="w-full cursor-pointer">
-                  <AppleIcon />
-                  Download for iPhone
-                </Button>
-              </TrackedLink>
-              <TrackedLink
-                href={WEB_APP_URL}
-                eventName="go_redirect_clicked"
-                eventProperties={{ platform: "other", target: "web_app" }}
-                className="w-full"
-              >
-                <Button variant="outline" size="lg" className="w-full cursor-pointer">
-                  Open web app
-                </Button>
-              </TrackedLink>
-            </div>
-          </>
-        )}
+        <Pitch t={t} />
+        <Offer t={t} platform={platform} />
+        <div className="mt-5 flex w-full flex-col gap-3">
+          {platform !== "android" && <DownloadLink t={t} platform={platform} />}
+          {platform !== "ios" && (
+            <WebAppLink
+              t={t}
+              platform={platform}
+              variant={platform === "other" ? "outline" : undefined}
+            />
+          )}
+        </div>
+        <p className="mt-3 text-sm text-just_scorpion">{t("freeMinutes")}</p>
       </div>
     </div>
   );
 }
 
-// Friendly name of the in-app browser for the instruction copy.
-function appName(userAgent: string): string {
+// Name of the in-app browser for the instruction copy, when we know it.
+function appName(userAgent: string): string | null {
   if (/musical_ly|Bytedance|TikTok|Trill/i.test(userAgent)) return "TikTok";
   if (/Instagram/i.test(userAgent)) return "Instagram";
   if (/FBAN|FBAV|FB_IAB/i.test(userAgent)) return "Facebook";
   if (/Snapchat/i.test(userAgent)) return "Snapchat";
-  return "this app";
+  return null;
 }

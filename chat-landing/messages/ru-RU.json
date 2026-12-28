@@ -1004,5 +1004,28 @@
         "close": "Закрыть"
       }
     }
+  },
+  "goPage": {
+    "headline": "You understand English. Speaking it is the hard part.",
+    "subheadline": "Call an AI partner, practice a real-life scene out loud, then see what to fix.",
+    "offer": {
+      "name": "New Year offer",
+      "ends": "Ends Jan 31",
+      "plan": "First year of Premium",
+      "insteadOf": "instead of",
+      "tag": "<big>{percent}%</big><small>OFF</small>",
+      "usPrice": "US price"
+    },
+    "download": "Download for iPhone",
+    "openWebApp": "Practice in your browser",
+    "freeMinutes": "Try it first with 5 free minutes.",
+    "inApp": {
+      "instruction": "Tap <b>•••</b> at the top right, then choose <b>“Open in browser”</b> to get the app.",
+      "why": "The App Store can't open inside {app}.",
+      "thisApp": "this app",
+      "copyLink": "Copy link",
+      "copied": "Copied. Paste it in Safari",
+      "copyHint": "Then open Safari and paste it to continue."
+    }
   }
 }
