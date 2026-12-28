@@ -2,24 +2,23 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
-
-interface CopyLinkButtonProps {
-  /** Canonical https URL to copy so the user can paste it into Safari. */
-  url: string;
-}
 
 /**
  * Backup path for iOS in-app browsers: copying works inside the webview even
  * though opening the App Store doesn't. The user pastes the link into Safari,
- * where the normal `/go` → App Store flow works.
+ * where the normal `/go` → App Store flow works. It copies the full address, so
+ * the language and the ad's tags are still there when they tap Download.
  */
-export function CopyLinkButton({ url }: CopyLinkButtonProps) {
+export function CopyLinkButton() {
+  const t = useTranslations("goPage.inApp");
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     posthog.capture("go_inapp_copy_link", { platform: "ios", in_app: true });
+    const url = window.location.href;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -38,18 +37,18 @@ export function CopyLinkButton({ url }: CopyLinkButtonProps) {
   };
 
   return (
-    <div className="mt-8 flex w-full flex-col items-center gap-2">
+    <div className="mt-4 flex w-full flex-col items-center gap-2">
       <Button
         variant="outline"
         size="lg"
-        className="w-full cursor-pointer"
+        className="h-12 w-full cursor-pointer text-base"
         onClick={handleCopy}
       >
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-        {copied ? "Copied — paste in Safari" : "Copy link"}
+        {copied ? t("copied") : t("copyLink")}
       </Button>
       <p className="text-xs leading-snug text-just_scorpion/80">
-        Then open Safari and paste to continue.
+        {t("copyHint")}
       </p>
     </div>
   );

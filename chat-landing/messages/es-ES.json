@@ -1004,5 +1004,28 @@
         "close": "Cerrar"
       }
     }
+  },
+  "goPage": {
+    "headline": "Entiendes inglés. Lo difícil es hablarlo.",
+    "subheadline": "Llama a un compañero de IA, practica en voz alta una situación real y mira qué corregir.",
+    "offer": {
+      "name": "Oferta de Año Nuevo",
+      "ends": "Hasta el 31 ene",
+      "plan": "Primer año de Premium",
+      "insteadOf": "en vez de",
+      "tag": "<big>{percent}%</big><small>MENOS</small>",
+      "usPrice": "Precio en EE. UU."
+    },
+    "download": "Descargar para iPhone",
+    "openWebApp": "Practica en tu navegador",
+    "freeMinutes": "Pruébalo antes con 5 minutos gratis.",
+    "inApp": {
+      "instruction": "Toca <b>•••</b> arriba a la derecha y elige <b>“Abrir en el navegador”</b> para descargar la app.",
+      "why": "La App Store no se puede abrir dentro de {app}.",
+      "thisApp": "esta app",
+      "copyLink": "Copiar enlace",
+      "copied": "Copiado. Pégalo en Safari",
+      "copyHint": "Luego abre Safari y pégalo para continuar."
+    }
   }
 }
