@@ -15,7 +15,6 @@ import { CopyLinkButton } from "./CopyLinkButton";
 
 const APP_STORE_URL = "https://apps.apple.com/app/id6760475574";
 const WEB_APP_URL = "https://chat.justtalk.ai";
-const APP_ICON = "/justtalk_icon_appstore-iOS-Default-1024x1024@1x.png";
 
 type Platform = "ios" | "android" | "other";
 type GoTranslations = Awaited<ReturnType<typeof getTranslations<"goPage">>>;
@@ -49,17 +48,15 @@ function AppleIcon() {
 function Pitch({ t }: { t: GoTranslations }) {
   return (
     <>
-      <div className="flex items-center gap-3">
-        <Image
-          src={APP_ICON}
-          alt=""
-          width={48}
-          height={48}
-          priority
-          className="rounded-xl shadow-lg"
-        />
-        <p className="text-lg font-semibold text-just_cod-gray">JustTalk</p>
-      </div>
+      {/* The site's own logo, the same file as in Header. */}
+      <Image
+        src="/logo.svg"
+        alt="JustTalk"
+        width={278}
+        height={62}
+        priority
+        className="h-8 w-auto"
+      />
       <h1 className="mt-4 text-balance text-2xl font-semibold leading-tight tracking-[-0.5px] text-just_cod-gray">
         {t("headline")}
       </h1>
